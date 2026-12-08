@@ -13,17 +13,10 @@ interface Gig {
 
 const gigs: Gig[] = [
   { 
-    date: "21.11.", 
+    date: "31.12.", 
     year: 2026, 
-    city: "Tampere", 
-    venue: "Kauppakeskus DUO Hervanta", 
-    lineup: "Mölyapinat Duo" 
-  },
-  { 
-    date: "28.11.", 
-    year: 2026, 
-    city: "Helsinki", 
-    venue: "Kauppakeskus Malmin Nova", 
+    city: "Lohja", 
+    venue: "Lohjan tori – Uusivuosi klo 19", 
     lineup: "Mölyapinat Bändi" 
   },
   { 
