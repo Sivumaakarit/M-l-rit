@@ -106,15 +106,57 @@ Myyntihinta: **24,90 €** (kuluttajahinta sis. 25,5 % ALV ja toimituskulut).
 * Sivumaakarit (Y-tunnus 3631144-1) toimii virallisena verkkokaupan operaattorina ja tavarakauppiaana. Toiminimellä voi vapaasti harjoittaa verkkokauppatoimintaa mainostoimiston lisäksi.
 * Verottajalle tämä on normaalia tavarakauppaa: myynnistä tilitetään ALV 25,5 % ja liikevoitto on yrityksen tuloa.
 
-### D. Omakustanteiset Lahjat, Koon Vaihdot ja Kaverin Puolesta Tilaaminen
-1. **Onko lahjoja pakko ilmoittaa verottajalle?**  
-   Ei ole pakko. Jos maksat paidan omasta pussistasi ja annat sen sukulaiselle tai kaverille henkilökohtaisena lahjana, voit jättää sen kokonaan pois yrityksen kirjanpidosta.
-2. **Milloin se kannattaa ilmoittaa?**  
-   Jos paita liittyy bändin näkyvyyteen (faniarvonta, kilpailuvoitto, koon vaihto tai bändiläisen esiintymisasu), se on yrityksen **vähennyskelpoinen kulu** (12,60 € per paita), joka laskee maksettavaa tuloveroasi.
-3. **Kaverin puolesta tilaus & MobilePay:**  
-   Jos tilaat paidan bändikaverille ja hän maksaa sinulle MobilePaylla omakustannehinnan (12,60 €), kyseessä on **veroton kulukorvaus (kulujen tasaus)**. Tästä ei mene veroa, eikä sitä tarvitse ilmoittaa.
+### D. Omakustanteiset Lahjat, Koon Vaihdot ja Bänditilaukset (12,60 €)
 
-### E. Verottajan aikataulut (Toiminimi / Sivumaakarit)
+1. **Mistä 12,60 € omakustannehinta muodostuu?**
+   * Gildan 5000B -paita + DTG-väripainatus rintaan: **8,11 €**
+   * Postin toimitus seurannalla suoraan asiakkaalle/bändiläiselle: **4,49 €**
+   * **Yhteensä:** **12,60 € (ALV 0 %)**.
+   * Tämä on Printfulin puhdas nettohinta ilman välikäsiä, veroja tai katteita.
+
+2. **Miksi tehtaalta tulee ALV 0 %?**
+   * Printful sijaitsee Latviassa (EU-maa). Kun suomalainen yritys (Sivumaakarit, Y-tunnus 3631144-1) tekee B2B-oston toisesta EU-maasta hyväksytyllä ALV-tunnuksella (`FI36311441`), sovelletaan **EU:n käännettyä verovelvollisuutta (Reverse Charge)**. Printful ei lisää laskuun Latvian 21 % veroa.
+
+3. **Miten bändin pikatilaukset (5–6 kpl) hoidetaan virallisesti?**
+   * **Tapa A (Suositus – Promotuotteet / Esiintymisasut):**  
+     Paidat tilataan hallintapaneelista (`/hallinta`) bändin esiintymisasuiksi, promovaatteiksi tai näytekappaleiksi. Printfulin kuitti (esim. 6 × 12,60 € = 75,60 €) viedään kirjanpitoon **100 % vähennyskelpoisena markkinointikuluna**. Kukaan ei maksa väliin mitään, eikä Verottajalle tarvitse raportoida erillisiä tuloja.
+   * **Tapa B (Jos bändiläinen maksaa itse, esim. lapselleen):**  
+     Bändiläinen voi maksaa 12,60 € omakustannehinnan suoraan Sivumaakareiden tilille tai MobilePaylla viitteellä *"Omakustannepaita bändijäsen / kulukorvaus"*. Tällöin tilille tullut raha ja Printfulille lähtenyt kulu kumoavat toisensa nollatulokseksi (läpijuoksuerä).
+
+---
+
+### E. Miksi normaalin myynnin katetta (+6,62 €) EI voi jakaa suoraan bändille käteen?
+
+Jos verkkokaupan myynnistä syntyvää liikevoittoa (+6,62 € / paita) alettaisiin jakaa suoraan bändiläisille tilisiirtoina tai käteisenä, **Esko jäisi itse siitä suoraan miinukselle**:
+
+1. **Tuloverotus lankeaa kokonaan Eskolle:**  
+   Verkkokaupan 6,62 € kate on Sivumaakareiden virallista liiketulosta. Esko maksaa siitä toiminimellään henkilökohtaisen tuloveron (esim. 30–40 %). Jos 6,62 € annettaisiin bändiläiselle, Esko maksaisi heidän veronsa omasta pussistaan!
+2. **Rahan siirtäminen yksityishenkilöille katsotaan palkaksi:**  
+   Yritys ei voi maksaa rahaa bändikaverille ilman laskua ilman, että se katsottaisiin palkaksi, mikä vaatisi ennakonpidätyksen, Tulorekisteri-ilmoitukset ja työnantajamaksut.
+3. **Esko kantaa kaikki kulut ja riskit:**  
+   Sivumaakarit maksaa domainin, Vercel-palvelimen, Stripe-komissiot, kirjanpitäjän kulut sekä vastaa mahdollisista Postin hukkumista ja asiakaspalautuksista.
+
+#### Miten verkkokaupan tuotot käytetään fiksusti ja laillisesti:
+* **Malli 1 (Selkein):** Tuotto jää Sivumaakareille korvauksena järjestelmän rakentamisesta, ylläpidosta ja riskinkannosta. Bändi saa vastineeksi ilmaisen valmiin kaupan ja paidat omakustannehintaan.
+* **Malli 2 (Bändin yhteiset kulut):** Kertyneellä voitolla maksetaan suoraan bändin yhteisiä kuluja yrityksen nimissä (treenikämppä, studioäänitykset, miksaus, keikkajulisteiden painatus tai piuhat/keikkatarvikkeet). Nämä ovat yritykselle vähennyskelpoisia kuluja, jolloin rahaa ei haihdu veroihin.
+
+---
+
+### F. Valmis WhatsApp-viesti bändin ryhmään
+
+Voit kopioida tämän viestin suoraan bändiläisille, kun he ihmettelevät halpaa 12,60 € hintaa:
+
+> *”Moro bändi! 🐒 Tässä nopea selitys, miksi saadaan nää paidat meille vain **12,60 €** kappalehintaan:*  
+> *Normaalisti kaupassa hinta on 24,90 €, koska siinä on mukana kuluttaja-ALV (25,5 %), verkkokaupan kulut ja kate.*  
+> *Me saadaan tää kuitenkin tähän hintaan, koska:*  
+> *1. Tilaan nää suoraan mun toiminimen kautta tehtaalta: Kyseessä on B2B-osto, jolloin tehtaalta laskutetaan suoraan **ALV 0 %**.*  
+> *2. Kyseessä on bändin oma erä: Kun tilataan muutama paita meille bändiasuiksi / näytekappaleiksi, se menee suoraan tehtaalta ilman välikäsiä, veroja tai katteita.*  
+> *Kulut tasan omakustanteena: Paita + väripainatus 8,11 € + Postin kotiinkuljetus 4,49 € = **12,60 €**.*  
+> *Laita mulle viestillä koko + osoite, niin näpyttelen tehtaalle tilaukseen. Maksun voi hoitaa mulle suoraan MobilePaylla! 👊”*
+
+---
+
+### G. Verottajan aikataulut (Toiminimi / Sivumaakarit)
 1. **ALV-ilmoitus (OmaVero):**
    * Jos valittu verokausi on kalenterivuosi: ilmoitus ja maksu kerralla **28.2.2027**.
    * *(Tarkistettavissa OmaVerosta: Omat veroasiat ➔ Arvonlisävero).*
