@@ -17,7 +17,10 @@ export default async function handler(req: any, res: any) {
 
     const session = event.data?.object;
     const customerDetails = session?.customer_details;
-    const shippingDetails = session?.shipping_details || session?.customer_details;
+    const shippingDetails =
+      session?.shipping_details ||
+      session?.collected_information?.shipping_details ||
+      session?.customer_details;
 
     // T-paidan oletusvariantit (Printful sync_variant_id):
     const defaultSizeVariantMap: Record<string, number> = {
@@ -78,15 +81,85 @@ export default async function handler(req: any, res: any) {
     }
 
     const printfulApiKey = process.env.VITE_PRINTFUL_API_KEY || process.env.PRINTFUL_API_KEY;
-
-    if (!printfulApiKey) {
-      console.error("PRINTFUL_API_KEY puuttuu ympäristömuuttujista!");
-      return res.status(500).json({ error: "PRINTFUL_API_KEY missing in environment variables" });
-    }
+    const resendApiKey = process.env.RESEND_API_KEY;
 
     // Lasketaan dynaamisesti toteutunut myyntihinta Stripen veloituksesta (esim. 2490 senttiä = 24.90 €)
     const totalAmountEur = session?.amount_total ? (session.amount_total / 100).toFixed(2) : "24.90";
     const productTitle = session?.metadata?.product_name || "Mölyapinat-fanituote";
+
+    const itemsSummary = orderItems.map((i) => {
+      const sizeName = Object.entries(defaultSizeVariantMap).find(([_, id]) => id === i.sync_variant_id)?.[0] || "Tuntematon";
+      return `${i.quantity} kpl (Koko: ${sizeName})`;
+    }).join(", ");
+
+    // Apufunktio admin-hälytykselle, jos tilauksen siirto Printfuliin epäonnistuu
+    const sendFailureAlert = async (reason: string, details?: unknown) => {
+      if (!resendApiKey) return;
+      try {
+        const alertHtml = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 2px solid #dc2626; border-radius: 16px; background: #ffffff;">
+            <div style="background: #fee2e2; padding: 16px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+              <h1 style="color: #991b1b; margin: 0; font-size: 22px;">⚠️ TILAUS MAKSETTU, MUTTA PRINTFUL EPÄONNISTUI!</h1>
+            </div>
+            <p style="font-size: 15px; line-height: 1.5; color: #333;">
+              Asiakas on maksanut tilauksen Stripessä, mutta tilauksen automaattinen siirto Printfuliin epäonnistui. <strong>Vie tilaus käsin Printfuliin ja tarkista API-avain!</strong>
+            </p>
+            <table style="width: 100%; border-collapse: collapse; margin: 16px 0; background: #fef2f2; border-radius: 8px; overflow: hidden;">
+              <tr style="border-bottom: 1px solid #fecaca;">
+                <td style="padding: 10px 14px; font-weight: bold; color: #7f1d1d;">Tilaaja:</td>
+                <td style="padding: 10px 14px; color: #111;">${shippingDetails?.name || customerDetails?.name || "Asiakas"}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #fecaca;">
+                <td style="padding: 10px 14px; font-weight: bold; color: #7f1d1d;">Sähköposti / Puh:</td>
+                <td style="padding: 10px 14px; color: #111;">${customerDetails?.email || "-"} / ${customerDetails?.phone || shippingDetails?.phone || "-"}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #fecaca;">
+                <td style="padding: 10px 14px; font-weight: bold; color: #7f1d1d;">Osoite:</td>
+                <td style="padding: 10px 14px; color: #111;">${shippingDetails?.address?.line1 || ""}, ${shippingDetails?.address?.postal_code || ""} ${shippingDetails?.address?.city || ""} (${shippingDetails?.address?.country || "FI"})</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #fecaca;">
+                <td style="padding: 10px 14px; font-weight: bold; color: #7f1d1d;">Tuotteet:</td>
+                <td style="padding: 10px 14px; color: #111; font-weight: bold;">${itemsSummary}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #fecaca;">
+                <td style="padding: 10px 14px; font-weight: bold; color: #7f1d1d;">Maksettu summa:</td>
+                <td style="padding: 10px 14px; color: #111; font-weight: bold;">${totalAmountEur} €</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #fecaca;">
+                <td style="padding: 10px 14px; font-weight: bold; color: #7f1d1d;">Stripe Event / Ref:</td>
+                <td style="padding: 10px 14px; color: #111; font-size: 13px;">${event?.id || "-"} / ${session?.client_reference_id || "-"}</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 14px; font-weight: bold; color: #7f1d1d;">Virhe:</td>
+                <td style="padding: 10px 14px; color: #991b1b; font-size: 13px;">${reason}</td>
+              </tr>
+            </table>
+            ${details ? `<pre style="background: #f3f4f6; padding: 12px; border-radius: 8px; font-size: 12px; overflow-x: auto;">${JSON.stringify(details, null, 2)}</pre>` : ""}
+          </div>
+        `;
+        await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${resendApiKey}`,
+          },
+          body: JSON.stringify({
+            from: process.env.RESEND_FROM_EMAIL || "Mölyapinat <onboarding@resend.dev>",
+            to: ["eskomk@gmail.com"],
+            subject: `🚨 VIRHE: Mölyapinat-tilaus (${totalAmountEur} €) EI mennyt Printfuliin!`,
+            html: alertHtml,
+          }),
+        });
+      } catch (alertErr) {
+        console.warn("Could not send failure alert email to eskomk@gmail.com:", alertErr);
+      }
+    };
+
+    if (!printfulApiKey) {
+      console.error("PRINTFUL_API_KEY puuttuu ympäristömuuttujista!");
+      await sendFailureAlert("PRINTFUL_API_KEY puuttuu ympäristömuuttujista");
+      return res.status(500).json({ error: "PRINTFUL_API_KEY missing in environment variables" });
+    }
 
     // Luodaan Printful-tilaus vastaanotetuilla asiakastiedoilla ja brändätyllä lähetyslistalla
     const printfulOrderPayload = {
@@ -135,6 +208,7 @@ export default async function handler(req: any, res: any) {
 
     if (!printfulResponse.ok) {
       console.error("Printful API error:", printfulResult);
+      await sendFailureAlert(`Printful API HTTP ${printfulResponse.status}`, printfulResult);
       return res.status(400).json({ error: "Printful order creation failed", details: printfulResult });
     }
 
@@ -160,14 +234,9 @@ export default async function handler(req: any, res: any) {
     }
 
     // LÄHETETÄÄN VÄLITÖN SÄHKÖPOSTI-ILMOITUS ESKOLLE (eskomk@gmail.com)
-    const resendApiKey = process.env.RESEND_API_KEY;
     if (resendApiKey) {
       try {
         const orderId = printfulResult?.result?.id || "N/A";
-        const itemsSummary = orderItems.map((i) => {
-          const sizeName = Object.entries(defaultSizeVariantMap).find(([_, id]) => id === i.sync_variant_id)?.[0] || "Tuntematon";
-          return `${i.quantity} kpl (Koko: ${sizeName})`;
-        }).join(", ");
 
         const adminSubject = autoConfirm
           ? `🍌 Uusi Mölyapinat-tilaus vastaanotettu & viety tuotantoon! (#${orderId})`
