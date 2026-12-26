@@ -157,15 +157,79 @@ export default async function handler(req: any, res: any) {
     });
 
     const resendResult = await resendResponse.json();
+    const customerEmailOk = resendResponse.ok;
 
-    if (!resendResponse.ok) {
-      console.error("Resend API error:", resendResult);
-      return res.status(400).json({ error: "Resend email delivery failed", details: resendResult });
+    if (!customerEmailOk) {
+      console.error("Resend customer email error:", resendResult);
+    }
+
+    // Lähetetään Eskolle aina kuittaus jokaisesta lähetetystä paketista (toimii myös onboarding@resend.dev-osoitteella)
+    const shipmentItems = (shipment?.items || [])
+      .map((it: any) => `${it.quantity || 1}× ${it.name || `Tuote #${it.item_id}`}`)
+      .join(", ");
+    const orderId = order?.id || "N/A";
+
+    const adminHtml = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 2px solid #2b7a4b; border-radius: 16px; background: #ffffff;">
+        <div style="background: #d8f5e5; padding: 16px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+          <h1 style="color: #1e5834; margin: 0; font-size: 22px;">📦 Paketti lähtenyt Printfulista!</h1>
+          <p style="color: #2b7a4b; margin: 6px 0 0; font-weight: bold;">Tilaus #${orderId} • ${recipientName}</p>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; margin: 16px 0; background: #f9fbf9; border-radius: 8px; overflow: hidden;">
+          <tr style="border-bottom: 1px solid #e2e8e0;">
+            <td style="padding: 10px 14px; font-weight: bold; color: #555;">Vastaanottaja:</td>
+            <td style="padding: 10px 14px; color: #111;">${recipientName} (${recipientEmail})</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e2e8e0;">
+            <td style="padding: 10px 14px; font-weight: bold; color: #555;">Tämän paketin sisältö:</td>
+            <td style="padding: 10px 14px; color: #111; font-weight: bold;">${shipmentItems || "Katso Printfulista"}</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e2e8e0;">
+            <td style="padding: 10px 14px; font-weight: bold; color: #555;">Seurantakoodi:</td>
+            <td style="padding: 10px 14px; color: #b45309; font-weight: bold; font-family: monospace;">${trackingNumber}</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e2e8e0;">
+            <td style="padding: 10px 14px; font-weight: bold; color: #555;">Seurantalinkki:</td>
+            <td style="padding: 10px 14px;"><a href="${postiTrackingUrl}" style="color: #ff6b00; font-weight: bold;">Seuraa Postissa &rarr;</a></td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 14px; font-weight: bold; color: #555;">Asiakkaan sähköposti:</td>
+            <td style="padding: 10px 14px; font-weight: bold; color: ${customerEmailOk ? "#166534" : "#b45309"};">
+              ${customerEmailOk ? "✅ Lähetetty asiakkaalle" : "⚠️ Ei lähtenyt asiakkaalle (Resend-domain?) – välitä seurantakoodi tarvittaessa käsin"}
+            </td>
+          </tr>
+        </table>
+        <div style="text-align: center; margin-top: 16px;">
+          <a href="https://www.printful.com/dashboard?order_id=${orderId}" style="display: inline-block; background: #2b7a4b; color: #ffffff; text-decoration: none; padding: 10px 22px; border-radius: 999px; font-weight: bold; font-size: 14px;">Avaa tilaus Printfulissa &rarr;</a>
+        </div>
+      </div>
+    `;
+
+    try {
+      await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${resendApiKey}`,
+        },
+        body: JSON.stringify({
+          from: senderEmail,
+          to: ["eskomk@gmail.com"],
+          subject: `📦 Lähetetty! Tilaus #${orderId} (${recipientName}) – seurantakoodi ${trackingNumber}`,
+          html: adminHtml,
+        }),
+      });
+    } catch (adminErr) {
+      console.warn("Could not send admin shipping notification:", adminErr);
     }
 
     return res.status(200).json({
       success: true,
-      message: "Delivery email sent successfully via Resend",
+      message: customerEmailOk
+        ? "Delivery email sent to customer and admin"
+        : "Admin notified; customer email failed via Resend",
+      customerEmailOk,
+      customerEmailError: customerEmailOk ? null : resendResult,
       emailId: resendResult?.id,
       trackingNumber,
       recipientEmail,
