@@ -190,9 +190,69 @@ export default async function handler(req: any, res: any) {
 
     // Tarkistetaan halutaanko tilaus heti tehtaalle vai luonnoksena hyväksyttäväksi
     // Oletus: false (luonnos/draft), jotta Esko voi tarkistaa ja halutessaan perua tilauksen
-    const autoConfirm = (process.env.PRINTFUL_AUTO_CONFIRM || process.env.VITE_PRINTFUL_AUTO_CONFIRM) === "true";
-    const printfulEndpoint = autoConfirm 
-      ? "https://api.printful.com/orders?confirm=true" 
+    const envAutoConfirm = (process.env.PRINTFUL_AUTO_CONFIRM || process.env.VITE_PRINTFUL_AUTO_CONFIRM) === "true";
+
+    // TURVARAJAT (estävät suuret massatilaukset tai väärinkäytökset ilman Eskon kuittausta)
+    const MAX_ITEMS_PER_ORDER = Number(process.env.MAX_ITEMS_PER_ORDER) || 5;
+    const MAX_ORDERS_PER_DAY = Number(process.env.MAX_ORDERS_PER_DAY) || 10;
+    const MAX_ITEMS_PER_DAY = Number(process.env.MAX_ITEMS_PER_DAY) || 20;
+
+    const currentOrderQty = orderItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
+    let safetyHoldReason: string | null = null;
+
+    // 0. Varmistetaan että maksu on todella merkitty maksetuksi
+    if (session?.payment_status && session.payment_status !== "paid") {
+      await sendFailureAlert(
+        `Maksun tila ei ole 'paid' (payment_status: ${session.payment_status}) — tilausta ei viety Printfuliin.`
+      );
+      return res.status(400).json({ error: "Session payment_status is not paid" });
+    }
+
+    // 1. Yksittäisen tilauksen kappaleraja
+    if (currentOrderQty > MAX_ITEMS_PER_ORDER) {
+      safetyHoldReason = `Yksittäisen tilauksen turvaraja ylittyi: ${currentOrderQty} kpl (raja: ${MAX_ITEMS_PER_ORDER} kpl/tilaus).`;
+    }
+
+    // 2. Viimeisen 24 tunnin tilaus- ja kappalerajat Printfulista
+    if (!safetyHoldReason && envAutoConfirm) {
+      try {
+        const recentRes = await fetch("https://api.printful.com/orders?limit=50", {
+          headers: { Authorization: `Bearer ${printfulApiKey}` },
+        });
+        if (!recentRes.ok) {
+          const errBody = await recentRes.json().catch(() => null);
+          safetyHoldReason = `24h turvarajatarkistus epäonnistui (Printful HTTP ${recentRes.status}) — tilaus jätettiin varotoimena luonnokseksi.`;
+          console.warn("Printful safety check failed:", errBody);
+        } else {
+          const recentData = await recentRes.json();
+          const nowSec = Math.floor(Date.now() / 1000);
+          const recentOrders = (recentData?.result || []).filter(
+            (o: any) =>
+              o.status !== "canceled" &&
+              typeof o.created === "number" &&
+              nowSec - o.created < 86400
+          );
+          const ordersLast24h = recentOrders.length;
+          const itemsLast24h = recentOrders.reduce((sum: number, o: any) => {
+            const qty = (o.items || []).reduce((s: number, it: any) => s + (it.quantity || 1), 0);
+            return sum + (qty || 1);
+          }, 0);
+
+          if (ordersLast24h >= MAX_ORDERS_PER_DAY) {
+            safetyHoldReason = `Päiväkohtainen tilausraja ylittyi: ${ordersLast24h} tilausta viimeisen 24h aikana (raja: ${MAX_ORDERS_PER_DAY} tilausta/24h).`;
+          } else if (itemsLast24h + currentOrderQty > MAX_ITEMS_PER_DAY) {
+            safetyHoldReason = `Päiväkohtainen paitamääräraja ylittyi: ${itemsLast24h} + ${currentOrderQty} = ${itemsLast24h + currentOrderQty} kpl viimeisen 24h aikana (raja: ${MAX_ITEMS_PER_DAY} kpl/24h).`;
+          }
+        }
+      } catch (checkErr) {
+        console.warn("Printful 24h safety check exception:", checkErr);
+        safetyHoldReason = "24h turvarajatarkistus epäonnistui (verkkovirhe) — tilaus jätettiin varotoimena luonnokseksi.";
+      }
+    }
+
+    const autoConfirm = envAutoConfirm && !safetyHoldReason;
+    const printfulEndpoint = autoConfirm
+      ? "https://api.printful.com/orders?confirm=true"
       : "https://api.printful.com/orders";
 
     const printfulResponse = await fetch(printfulEndpoint, {
@@ -238,16 +298,19 @@ export default async function handler(req: any, res: any) {
       try {
         const orderId = printfulResult?.result?.id || "N/A";
 
-        const adminSubject = autoConfirm
-          ? `🍌 Uusi Mölyapinat-tilaus vastaanotettu & viety tuotantoon! (#${orderId})`
-          : `🍌 UUSI TILAUS SAAPUNUT! Muista kuitata Printfulissa (Tilaus #${orderId})`;
+        const adminSubject = safetyHoldReason
+          ? `🛡️ TURVARAJA: Tilaus #${orderId} (${currentOrderQty} kpl) odottaa kuittausta Printfulissa!`
+          : autoConfirm
+            ? `🍌 Uusi Mölyapinat-tilaus vastaanotettu & viety tuotantoon! (#${orderId})`
+            : `🍌 UUSI TILAUS SAAPUNUT! Muista kuitata Printfulissa (Tilaus #${orderId})`;
 
         const adminHtml = `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 2px solid #2b7a4b; border-radius: 16px; background: #ffffff;">
-            <div style="background: #d8f5e5; padding: 16px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
-              <h1 style="color: #1e5834; margin: 0; font-size: 24px;">🍌 UUSI MÖLYAPINAT-TILAUS!</h1>
-              <p style="color: #2b7a4b; margin: 6px 0 0; font-weight: bold;">Printful Tilaus #${orderId}</p>
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 2px solid ${safetyHoldReason ? "#d97706" : "#2b7a4b"}; border-radius: 16px; background: #ffffff;">
+            <div style="background: ${safetyHoldReason ? "#fef3c7" : "#d8f5e5"}; padding: 16px; border-radius: 12px; text-align: center; margin-bottom: 20px;">
+              <h1 style="color: ${safetyHoldReason ? "#92400e" : "#1e5834"}; margin: 0; font-size: 24px;">${safetyHoldReason ? "🛡️ TURVARAJA PYSÄYTTI AUTOMAATION" : "🍌 UUSI MÖLYAPINAT-TILAUS!"}</h1>
+              <p style="color: ${safetyHoldReason ? "#b45309" : "#2b7a4b"}; margin: 6px 0 0; font-weight: bold;">Printful Tilaus #${orderId}</p>
             </div>
+            ${safetyHoldReason ? `<div style="background: #fffbeb; border-left: 4px solid #d97706; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; color: #92400e; font-size: 14px;"><strong>Syy:</strong> ${safetyHoldReason}</div>` : ""}
 
             <p style="font-size: 16px; line-height: 1.5; color: #333;">Hei Esko! Verkkokaupasta on juuri tehty uusi tilaus.</p>
 
@@ -323,6 +386,7 @@ export default async function handler(req: any, res: any) {
       printfulOrderId: printfulResult?.result?.id,
       status: finalStatus,
       autoConfirm,
+      safetyHoldReason,
     });
   } catch (error: any) {
     console.error("Webhook käsittelyvirhe:", error);
