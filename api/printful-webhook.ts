@@ -103,7 +103,7 @@ export default async function handler(req: any, res: any) {
 
               <!-- Seurantalaatikko -->
               <div style="background: #fffbeb; border: 2px dashed #f59e0b; border-radius: 20px; padding: 24px 20px; text-align: center; margin: 26px 0;">
-                <div style="font-size: 12px; text-transform: uppercase; font-weight: 800; color: #854d0e; letter-spacing: 1.5px;">Lähetyksesi seurantakoodi:</div>
+                <div style="font-size: 12px; text-transform: uppercase; font-weight: 800; color: #854d0e; letter-spacing: 1.5px;">Postin seurantakoodi:</div>
                 <div style="font-size: 24px; font-weight: 800; letter-spacing: 3px; color: #b45309; margin: 10px 0; font-family: monospace;">\${trackingNumber}</div>
                 <div style="margin-top: 16px;">
                   <a href="\${trackingUrl}" style="display: inline-block; background: #ff6b00; color: #ffffff !important; text-decoration: none; font-weight: 800; font-size: 16px; padding: 14px 30px; border-radius: 999px; box-shadow: 0 4px 14px rgba(255,107,0,0.35); font-family: 'Quicksand', -apple-system, sans-serif;" target="_blank" rel="noopener noreferrer">
@@ -188,7 +188,7 @@ export default async function handler(req: any, res: any) {
             <td style="padding: 10px 14px; color: #111; font-weight: bold;">${shipmentItems || "Katso Printfulista"}</td>
           </tr>
           <tr style="border-bottom: 1px solid #e2e8e0;">
-            <td style="padding: 10px 14px; font-weight: bold; color: #555;">Seurantakoodi:</td>
+            <td style="padding: 10px 14px; font-weight: bold; color: #555;">Postin seurantakoodi:</td>
             <td style="padding: 10px 14px; color: #b45309; font-weight: bold; font-family: monospace;">${trackingNumber}</td>
           </tr>
           <tr style="border-bottom: 1px solid #e2e8e0;">
