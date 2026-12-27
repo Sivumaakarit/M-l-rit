@@ -242,3 +242,32 @@ Taustakoodi (`api/stripe-webhook.ts`) on rakennettu universaaliksi. Kun haluat l
    npx vercel --prod --yes
    ```
 
+---
+
+## 7. Joulukuun 2026 Tuotantopäivitys & Opitut Virheet (Päivitetty 27.12.2026)
+
+### Tehtyjen korjausten loki
+1. **Printful API-token (`8omno...`):** Vanha token (`Oct 12, 2026`) vanheni `Dec 10, 2026` → luotiin uusi token, päivitettiin `.env.local` + Verceliin (`PRINTFUL_API_KEY` ja `VITE_PRINTFUL_API_KEY`).
+2. **Printful-webhook (`package_shipped`):** Oli tyhjänä (`url: null`) → rekisteröitiin `https://molyapinat.fi/api/printful-webhook` (`types: ["package_shipped"]`).
+3. **Live-Stripen webhook:** Live-Stripe Workbenchistä puuttui webhook kokonaan (siksi 3.12. tilaus ei koskaan käynnistänyt `api/stripe-webhook.ts`:ää) → ohjattiin luomaan live-destination `https://molyapinat.fi/api/stripe-webhook` (`checkout.session.completed`).
+4. **Resend-lähettäjädomain (`molyapinat.fi`):** Verifioitiin Vercel DNS Auto configure -toiminnolla (`Verified` / `Ready`) ja lisättiin Verceliin `RESEND_FROM_EMAIL="Mölyapinat <tilaukset@molyapinat.fi>"`.
+5. **Koodiparannukset & turvarajat (`api/stripe-webhook.ts` ja `api/printful-webhook.ts`):**
+   - Tuki Stripe 2026:n `collected_information.shipping_details` -polulle.
+   - `payment_status === "paid"` -tarkistus.
+   - Välitön virhehälytyssähköposti `eskomk@gmail.com`, jos Printful-avain puuttuu tai Printful palauttaa virheen.
+   - Turvarajat massatilauksia vastaan: `MAX_ITEMS_PER_ORDER=5`, `MAX_ORDERS_PER_DAY=10`, `MAX_ITEMS_PER_DAY=20` (fail-safe: jättää tilauksen `draft`-tilaan ja lähettää hälytyksen).
+   - Admin-lähetyskuittaus `eskomk@gmail.com` **jokaisesta** lähetetystä paketista (kertoo myös onnistuiko asiakkaan sähköposti).
+6. **Serena Karlssonin tilaus `#PF199561158` (hyvitys):**
+   - Alkuperäinen tilaus 3.12. (24,90 €, `Molyapinat-1xXS`).
+   - Lähetetty 26.12. suoraan tuotantoon: `1× T-paita XS` + ilmainen lahja `1× White glossy mug / 11 oz` (Printful `22,89 €`, ALV `0,00 €`).
+   - Paketti 1 (paita) lähetetty 27.12., seurantakoodi **`LI414823665LT`**. Paketti 2 (muki) tuotannossa Latviassa.
+
+### Pakolliset asiat seuraaviin verkkokauppoihin (sama myös globaalissa skillissä `sivumaakarit_pod_ecommerce`)
+- Varmista **live-Stripe** webhook erikseen (älä luota sandboxiin).
+- Varmista Printful-tokenin voimassaoloaika (mieluiten `Never` / mahdollisimman pitkä).
+- Varmista `GET /webhooks` Printfulista (`package_shipped`).
+- Verifioi domain **Resendissä** + aseta `RESEND_FROM_EMAIL` **ennen** myynnin avaamista (`onboarding@resend.dev` ei lähetä asiakkaille!).
+- Lisää turvarajat + virhehälytykset + admin-lähetyskuittaukset heti alussa.
+- Tarkista todelliset postikulut aina `POST /orders/estimate-costs` -rajapinnasta (tarrat yhdistyvät paidan kanssa `+0,05 €`, magneetit ja mukit tulevat erillisinä paketteina).
+
+
