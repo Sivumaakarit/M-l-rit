@@ -367,7 +367,7 @@ export default async function handler(req: any, res: any) {
             Authorization: `Bearer ${resendApiKey}`,
           },
           body: JSON.stringify({
-            from: "Mölyapinat <onboarding@resend.dev>",
+            from: process.env.RESEND_FROM_EMAIL || "Mölyapinat <onboarding@resend.dev>",
             to: ["eskomk@gmail.com"],
             subject: adminSubject,
             html: adminHtml,
