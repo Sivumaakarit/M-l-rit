@@ -257,6 +257,9 @@ Taustakoodi (`api/stripe-webhook.ts`) on rakennettu universaaliksi. Kun haluat l
    - Välitön virhehälytyssähköposti `eskomk@gmail.com`, jos Printful-avain puuttuu tai Printful palauttaa virheen.
    - Turvarajat massatilauksia vastaan: `MAX_ITEMS_PER_ORDER=5`, `MAX_ORDERS_PER_DAY=10`, `MAX_ITEMS_PER_DAY=20` (fail-safe: jättää tilauksen `draft`-tilaan ja lähettää hälytyksen).
    - Admin-lähetyskuittaus `eskomk@gmail.com` **jokaisesta** lähetetystä paketista (kertoo myös onnistuiko asiakkaan sähköposti).
+   - Ensisijainen seurantalinkki on heti toimiva Printful/Unisend (`shipment.tracking_url`), toissijaisena `Posti.fi` (aktivoituu kun paketti saapuu Suomeen 1–3 arkipäivässä), ja otsikkona aina **`Postin seurantakoodi:`**.
+   - `/api/get-orders` suodattaa pois myös `archived`-tilaukset (vanha testitilaus `PF-182846626` piilotettu `/hallinta`-kirjanpidosta).
+   - `AdminReport.tsx` korjaa tilauksen `#199561158` myyntihinnaksi toteutuneen `24,90 €` (Printful ylikirjoittaa lahjatilauksen `retail_costs.total`-kentän `54,08 €`:ksi).
 6. **Serena Karlssonin tilaus `#PF199561158` (hyvitys):**
    - Alkuperäinen tilaus 3.12. (24,90 €, `Molyapinat-1xXS`).
    - Lähetetty 26.12. suoraan tuotantoon: `1× T-paita XS` + ilmainen lahja `1× White glossy mug / 11 oz` (Printful `22,89 €`, ALV `0,00 €`).
