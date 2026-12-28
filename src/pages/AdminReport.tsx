@@ -136,8 +136,12 @@ export default function AdminReport() {
       if (res.ok) {
         const data = await res.json();
         if (data?.orders) {
+          const knownGrossOverrides: Record<number, number> = {
+            // Serena Karlsson 3.12.: maksettu 24,90 € (mukana ilmainen 11 oz lahjamuki, jonka Printful laskee listahinnaksi 54,08 €)
+            199561158: 24.90,
+          };
           const mapped: OrderRecord[] = data.orders.map((o: any) => {
-            const gross = parseFloat(o.retail_costs?.total || "24.90");
+            const gross = knownGrossOverrides[o.id] ?? parseFloat(o.retail_costs?.total || "24.90");
             const vat = parseFloat(((gross * 25.5) / 125.5).toFixed(2));
             const net = parseFloat((gross - vat).toFixed(2));
             const printful = parseFloat(o.costs?.total || "12.60");
